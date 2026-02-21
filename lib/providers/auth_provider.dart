@@ -127,4 +127,58 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
     return false;
   }
+
+  Future<bool> updateProfile({
+    required String id,
+    required String email,
+    required String firstName,
+    required String lastName,
+    required String mobile,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final res = await http.post(
+        Uri.parse(AppUrl.profileUpdate),
+        headers: {"Content-Type": "application/json"},
+        body: jsonEncode({
+          "id": id,
+          "email": email,
+          "firstName": firstName,
+          "lastName": lastName,
+          "mobile": mobile,
+        }),
+      );
+
+      final data = jsonDecode(res.body);
+
+      if (res.statusCode == 200 || data['success'] == true) {
+        // Update local user model
+        _user = UserModel(
+          id: id,
+          email: email,
+          firstName: firstName,
+          lastName: lastName,
+          mobile: mobile,
+        );
+
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.setString('user_model', jsonEncode(_user!.toJson()));
+
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      } else {
+        _error = data['message'] ?? "Update failed";
+      }
+    } catch (e) {
+      _error = "Network error";
+    }
+
+    _isLoading = false;
+    notifyListeners();
+    return false;
+  }
 }
